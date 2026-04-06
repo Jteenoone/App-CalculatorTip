@@ -1,26 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tipcalculator/models/tip_history.dart';
+import 'package:tipcalculator/providers/setting_provider.dart';
 import 'history_screen.dart';
 import 'setting_screen.dart';
+import 'package:tipcalculator/providers/tip_history_provider.dart';
 
-
-class CalculatorScreen extends StatefulWidget {
+class CalculatorScreen extends ConsumerStatefulWidget {
   const CalculatorScreen({super.key});
 
   @override
-  State<CalculatorScreen> createState() => _CalculatorScreenState();
+  ConsumerState<CalculatorScreen> createState() => _CalculatorScreenState();
 }
 
-class _CalculatorScreenState extends State<CalculatorScreen> {
+class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
   double _billAmount = 0;
-  double _defaultTip = 0;
 
-  List<TipHistory> _history = [];
   final TextEditingController _tipAmountController = TextEditingController();
   final TextEditingController _tipPercentController = TextEditingController();
   final TextEditingController _totalAmountController = TextEditingController();
   final TextEditingController _billAmountController = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    final currentTip = ref.read(settingProvider).defaultTip;
+    _tipPercentController.text = currentTip.toString();
+  }
   @override
   void dispose() {
     _billAmountController.dispose();
@@ -69,21 +75,19 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       actions: [
         IconButton(
           icon: Icon(Icons.history),
-          onPressed: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => HistoryScreen(history: _history))
-          ),
+          onPressed: () {
+            Navigator.push(
+            context, MaterialPageRoute(builder: (_) => HistoryScreen()));},
         ),
         IconButton(
           icon: Icon(Icons.settings),
           onPressed: () async {
             final defaultTip = await Navigator.push(
-              context, MaterialPageRoute(builder: (_) => SettingScreen(currentTip: _defaultTip,))
+              context, MaterialPageRoute(builder: (_) => SettingScreen())
             );
             if(defaultTip != null) {
-              setState(() {
-                _tipPercentController.text = defaultTip.toString();
-                _defaultTip = defaultTip;
-              });
+              ref.read(settingProvider.notifier).setDefaultTip(defaultTip);
+              _tipPercentController.text = defaultTip.toString();
               _calculatorFormPercent();
             }
           },
@@ -119,9 +123,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     double tipPercent = double.tryParse(_tipPercentController.text) ?? 0;
                     double tipAmount = double.tryParse(_tipAmountController.text) ?? 0;
                     double totalAmount = double.tryParse(_totalAmountController.text) ?? 0;
-                    setState(() {
-                      _history.add(TipHistory(billAmount: _billAmount, tipPercent: tipPercent, tipAmount: tipAmount, totalAmount: totalAmount, date: DateTime.now()));
-                    });
+                    ref.read(tipHistoryProvider.notifier).addHistory(TipHistory(billAmount: _billAmount, tipPercent: tipPercent, tipAmount: tipAmount, totalAmount: totalAmount, date: DateTime.now()));
                   }
                 },
                 child: Text('save')

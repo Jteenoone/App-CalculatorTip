@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tipcalculator/providers/setting_provider.dart';
 
-class SettingScreen extends StatefulWidget {
-  final double currentTip;
-  const SettingScreen({super.key, required this.currentTip});
+class SettingScreen extends ConsumerStatefulWidget {
+  const SettingScreen({super.key});
   @override
-  State<SettingScreen> createState() => _SettingScreenState();
+  ConsumerState<SettingScreen> createState() => _SettingScreenState();
 }
 
-class _SettingScreenState extends State<SettingScreen> {
+class _SettingScreenState extends ConsumerState<SettingScreen> {
   late TextEditingController _defaultTipController;
   @override
   void initState() {
     super.initState();
-    _defaultTipController = TextEditingController(text: widget.currentTip.toString());
+    final currentTip = ref.read(settingProvider).defaultTip;
+    _defaultTipController = TextEditingController(text: currentTip.toString());
   }
 
   @override
